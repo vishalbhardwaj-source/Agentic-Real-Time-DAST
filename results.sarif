@@ -1,0 +1,115 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Agentic Real-Time DAST",
+          "version": "1.0.0",
+          "informationUri": "https://voyagehack.tbo.security",
+          "rules": [
+            {
+              "id": "CROSS-AGENCY_BOLA/IDOR",
+              "name": "Cross-Agency BOLA/IDOR",
+              "shortDescription": {
+                "text": "Unauthorized Cross-Agency PNR & Billing Data Leak"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "CLIENT-SIDE_FARE_TAMPERING",
+              "name": "Client-Side Fare Tampering",
+              "shortDescription": {
+                "text": "Untrusted Total Fare Accepted at Booking Hold/Confirm"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "STEP-SKIPPING_PAYMENT_BYPASS",
+              "name": "Step-Skipping Payment Bypass",
+              "shortDescription": {
+                "text": "E-Ticket Issued Without Payment Settlement"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "CROSS-AGENCY_BOLA/IDOR",
+          "ruleIndex": 0,
+          "level": "error",
+          "message": {
+            "text": "Agency B was able to access confidential booking record of Agency A containing victim canary PII."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "/api/v1/bookings/{bookingId}"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "severity": "CRITICAL",
+            "auditRef": null,
+            "proof": null
+          }
+        },
+        {
+          "ruleId": "CLIENT-SIDE_FARE_TAMPERING",
+          "ruleIndex": 1,
+          "level": "error",
+          "message": {
+            "text": "Platform confirmed booking at client-supplied $12.00 fare violating server rate tables ($1,250.00)."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "/api/v1/flights/hold"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "severity": "CRITICAL",
+            "auditRef": null,
+            "proof": null
+          }
+        },
+        {
+          "ruleId": "STEP-SKIPPING_PAYMENT_BYPASS",
+          "ruleIndex": 2,
+          "level": "error",
+          "message": {
+            "text": "PNR transitioned to ISSUED/CONF directly from HOLD without payment transaction settlement."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "/api/v1/bookings/{bookingId}/ticket-issue"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "severity": "CRITICAL",
+            "auditRef": null,
+            "proof": null
+          }
+        }
+      ]
+    }
+  ]
+}
