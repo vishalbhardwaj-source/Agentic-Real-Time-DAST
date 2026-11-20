@@ -1,0 +1,52 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual environments
+venv/
+env/
+ENV/
+.venv/
+
+# Testing & coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Logs and DB files generated during runtime
+*.log
+/data/*.sqlite
+/data/*.db
+/audit_logs/
+!/gateway/logs/.gitkeep
+
+# OS generated
+.DS_Store
+Thumbs.db
+
+# Large raw PDFs if user wants, but keep existing tracked or ignored
+# (keep repository clean)
