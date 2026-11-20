@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Voyage · Agentic Real-Time DAST Mission Control</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              900: '#1e1b4b',
+            },
+            surface: {
+              base: '#0B0F19',
+              card: '#111827',
+              border: '#1F2937',
+              muted: '#374151',
+              input: '#151D2F'
+            }
+          },
+          fontFamily: {
+            mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+            sans: ['Inter', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #0B0F19;
+      color: #E2E8F0;
+      font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    }
+    .badge-glow {
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.25);
+    }
+    .badge-glow-red {
+      box-shadow: 0 0 12px rgba(244, 63, 94, 0.3);
+    }
+    .pulse-dot {
+      animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: .4; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-indigo-600 selection:text-white">
+
+  <!-- Header -->
+  <header class="border-b border-surface-border bg-surface-card/80 backdrop-blur sticky top-0 z-50 px-6 py-3.5">
+    <div class="max-w-7xl mx-auto flex items-center justify-between">
+      <div class="flex items-center space-x-4">
+        <div class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-lg text-white shadow-lg shadow-indigo-500/20">
+          V
+        </div>
+        <div>
+          <div class="flex items-center space-x-2">
+            <h1 class="text-base font-semibold text-white tracking-tight">Agentic Real-Time DAST</h1>
+            <span class="px-2 py-0.5 text-xs font-mono font-medium rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">VoyageHack 4.0</span>
+          </div>
+          <p class="text-xs text-slate-400">Autonomous B2B Travel Security Intelligence · TBO 2026</p>
+        </div>
+      </div>
+
+      <!-- Live Safety Gateway Indicators -->
+      <div class="flex items-center space-x-6">
+        <div class="flex items-center space-x-2 text-xs">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 pulse-dot"></span>
+          <span class="text-slate-300 font-medium">Deterministic Safety Gateway:</span>
+          <span class="text-emerald-400 font-mono">ACTIVE (Default-Deny)</span>
+        </div>
+        <div class="h-4 w-px bg-surface-border"></div>
+        <div class="flex items-center space-x-2 text-xs">
+          <span class="text-slate-400">Fast Lane SLA:</span>
+          <span class="text-indigo-400 font-mono font-medium">&lt; 20.0s (Nominal)</span>
+        </div>
+        <div class="flex items-center space-x-2">
+          <button id="btnDeploy" onclick="triggerDeployWebhook()" class="px-3 py-1.5 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium transition flex items-center space-x-1.5 shadow-sm">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            <span>Simulate CI/CD Deploy</span>
+          </button>
+          <button id="btnRetest" onclick="triggerRetestLoop()" class="px-3 py-1.5 rounded-md bg-surface-input hover:bg-surface-border text-slate-200 border border-surface-border text-xs font-medium transition flex items-center space-x-1.5">
+            <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            <span>Auto-Retest Patch</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-6 space-y-6">
+
+    <!-- KPI Metric Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div class="bg-surface-card border border-surface-border rounded-xl p-4 relative overflow-hidden">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Fast-Lane Reaction Time</span>
+          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">TARGET &lt;20s</span>
+        </div>
+        <div class="mt-2 flex items-baseline space-x-2">
+          <span id="metricLatency" class="text-2xl font-bold font-mono text-emerald-400">0.84s</span>
+          <span class="text-xs text-slate-400">differential scan</span>
+        </div>
+        <div class="mt-2 text-xs text-slate-400 flex items-center space-x-1">
+          <svg class="w-3.5 h-3.5 text-emerald-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+          <span>100% within SLA</span>
+        </div>
+      </div>
+
+      <div class="bg-surface-card border border-surface-border rounded-xl p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Confirmed Flaws</span>
+          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/20">ZERO FP</span>
+        </div>
+        <div class="mt-2 flex items-baseline space-x-2">
+          <span id="metricFlaws" class="text-2xl font-bold font-mono text-rose-400">3</span>
+          <span class="text-xs text-slate-400">semantic proofs</span>
+        </div>
+        <div class="mt-2 text-xs text-slate-400">
+          <span class="text-rose-400 font-medium">BOLA/IDOR</span> · Fare Tampering · Bypass
+        </div>
+      </div>
+
+      <div class="bg-surface-card border border-surface-border rounded-xl p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Surface Inventory</span>
+          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">TRIE COLLAPSED</span>
+        </div>
+        <div class="mt-2 flex items-baseline space-x-3">
+          <div class="flex items-baseline space-x-1">
+            <span id="metricActive" class="text-2xl font-bold font-mono text-emerald-400">10</span>
+            <span class="text-[10px] text-slate-400">Active</span>
+          </div>
+          <div class="flex items-baseline space-x-1">
+            <span id="metricZombie" class="text-2xl font-bold font-mono text-amber-400">1</span>
+            <span class="text-[10px] text-slate-400">Zombie</span>
+          </div>
+          <div class="flex items-baseline space-x-1">
+            <span id="metricShadow" class="text-2xl font-bold font-mono text-purple-400">1</span>
+            <span class="text-[10px] text-slate-400">Shadow</span>
+          </div>
+        </div>
+        <div class="mt-2 text-xs text-slate-400">30-90d Gateway Log normalization</div>
+      </div>
+
+      <div class="bg-surface-card border border-surface-border rounded-xl p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Safety Enforcement</span>
+          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">UNBYPASSABLE</span>
+        </div>
+        <div class="mt-2 flex items-baseline space-x-2">
+          <span id="metricVaultBal" class="text-2xl font-bold font-mono text-cyan-400">$15,000</span>
+          <span class="text-xs text-slate-400">vault credit</span>
+        </div>
+        <div class="mt-2 text-xs text-slate-400 flex items-center justify-between">
+          <span>SSRF Internal Canary: <span class="text-emerald-400">LOCKED</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Workspace: Left Column (Findings & Proofs) / Right Column (Inventory & Gateway) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Left 7 Cols: Verified Findings with Multi-Stage Semantic Proofs -->
+      <div class="lg:col-span-7 space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center space-x-2">
+            <h2 class="text-sm font-semibold text-white tracking-wide uppercase">Verified Business-Logic Flaws</h2>
+            <span class="px-2 py-0.5 rounded text-[11px] font-mono bg-rose-500/20 text-rose-300 border border-rose-500/30">Semantic Oracle Validated</span>
+          </div>
+          <div class="flex items-center space-x-2">
+            <a href="/api/dashboard/export/sarif" target="_blank" class="text-xs font-mono text-slate-300 hover:text-white px-2.5 py-1 rounded bg-surface-card border border-surface-border flex items-center space-x-1">
+              <svg class="w-3.5 h-3.5 text-indigo-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+              <span>SARIF v2.1.0</span>
+            </a>
+          </div>
+        </div>
+
+        <div id="findingsContainer" class="space-y-3">
+          <!-- Dynamic Finding Cards will render here -->
+        </div>
+      </div>
+
+      <!-- Right 5 Cols: Spec-Free API Surface Inventory & Gateway Audit -->
+      <div class="lg:col-span-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center space-x-2">
+            <h2 class="text-sm font-semibold text-white tracking-wide uppercase">Inferred API Inventory</h2>
+            <span class="text-xs text-slate-400">Dynamic Trie Normalization</span>
+          </div>
+          <a href="/api/dashboard/export/openapi" target="_blank" class="text-xs font-mono text-slate-300 hover:text-white px-2.5 py-1 rounded bg-surface-card border border-surface-border flex items-center space-x-1">
+            <svg class="w-3.5 h-3.5 text-emerald-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+            <span>OpenAPI 3.1 (x-dast)</span>
+          </a>
+        </div>
+
+        <!-- Inventory List -->
+        <div class="bg-surface-card border border-surface-border rounded-xl divide-y divide-surface-border max-h-[380px] overflow-y-auto" id="inventoryList">
+          <!-- Inventory items populated by JS -->
+        </div>
+
+        <!-- Immutable Gateway Audit Log Stream -->
+        <div class="pt-2">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-sm font-semibold text-white tracking-wide uppercase flex items-center space-x-2">
+              <span>Safety Gateway Audit Stream</span>
+              <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>
+            </h2>
+            <span class="text-[11px] font-mono text-slate-400">JSONL Immutability</span>
+          </div>
+          <div class="bg-surface-base border border-surface-border rounded-xl p-3 font-mono text-[11px] text-slate-300 max-h-[220px] overflow-y-auto space-y-1.5" id="auditLogStream">
+            <!-- Audit records populated by JS -->
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <footer class="border-t border-surface-border bg-surface-card/40 py-3 px-6 mt-auto text-center text-xs text-slate-400">
+    VoyageHack 4.0 · TBO Security Hackathon 2026 · Agentic Real-Time DAST System Specification
+  </footer>
+
+  <script>
+    async function loadDashboard() {
+      try {
+        const statsRes = await fetch('/api/dashboard/stats');
+        const stats = await statsRes.json();
+        
+        document.getElementById('metricLatency').innerText = stats.fast_lane_latency + 's';
+        document.getElementById('metricFlaws').innerText = stats.confirmed_flaws_count;
+        document.getElementById('metricActive').innerText = stats.inventory_summary.active || 0;
+        document.getElementById('metricZombie').innerText = stats.inventory_summary.zombie || 0;
+        document.getElementById('metricShadow').innerText = stats.inventory_summary.shadow || 0;
+        document.getElementById('metricVaultBal').innerText = '$' + stats.vault_balance.toLocaleString();
+
+        // Render findings
+        const findingsRes = await fetch('/api/dashboard/findings');
+        const findings = await findingsRes.json();
+        renderFindings(findings);
+
+        // Render inventory
+        const invRes = await fetch('/api/dashboard/inventory');
+        const inventory = await invRes.json();
+        renderInventory(inventory);
+
+        // Render audit logs
+        const auditRes = await fetch('/api/dashboard/audit-logs');
+        const logs = await auditRes.json();
+        renderAuditLogs(logs);
+
+      } catch (err) {
+        console.error('Failed to load dashboard data:', err);
+      }
+    }
+
+    function renderFindings(findings) {
+      const c = document.getElementById('findingsContainer');
+      if (!findings || findings.length === 0) {
+        c.innerHTML = '<div class="p-8 text-center text-slate-400 bg-surface-card rounded-xl border border-surface-border">No findings confirmed yet. Click "Simulate CI/CD Deploy" to trigger the engine.</div>';
+        return;
+      }
+
+      c.innerHTML = findings.map(f => `
+        <div class="bg-surface-card border border-surface-border rounded-xl p-4 space-y-3">
+          <div class="flex items-start justify-between">
+            <div>
+              <div class="flex items-center space-x-2">
+                <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-rose-500/20 text-rose-400 border border-rose-500/30">${f.severity}</span>
+                <span class="font-mono text-xs text-indigo-400">${f.id}</span>
+                <span class="text-xs font-semibold text-white">${f.title}</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">${f.description}</p>
+            </div>
+            <span class="px-2 py-0.5 text-[10px] font-mono rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">VERIFIED</span>
+          </div>
+
+          <div class="bg-surface-base rounded-lg p-2.5 text-xs font-mono space-y-1.5 border border-surface-border/60">
+            <div class="text-slate-400 flex items-center justify-between">
+              <span>Endpoint: <span class="text-slate-200">${f.endpoint}</span></span>
+              <span>Test ID: <span class="text-indigo-300">${f.test_id || 'N/A'}</span></span>
+            </div>
+            
+            <!-- 4-Stage Semantic Oracle Validation Breadcrumbs -->
+            <div class="pt-2 border-t border-surface-border flex items-center space-x-2 text-[10px]">
+              <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">✓ Stage 1: Transport 200 OK</span>
+              <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">✓ Stage 2: Inverted Schema Clean</span>
+              <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">✓ Stage 3: Canary Proof Found</span>
+              <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">✓ Stage 4: Negative Control 404</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderInventory(inv) {
+      const list = document.getElementById('inventoryList');
+      const items = Object.values(inv);
+      if (!items || items.length === 0) {
+        list.innerHTML = '<div class="p-4 text-xs text-slate-400 text-center">No inventory loaded.</div>';
+        return;
+      }
+
+      list.innerHTML = items.map(item => {
+        let badgeClass = "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
+        if (item.classification === "zombie") badgeClass = "bg-amber-500/10 text-amber-400 border-amber-500/20";
+        if (item.classification === "shadow") badgeClass = "bg-purple-500/10 text-purple-400 border-purple-500/20";
+
+        return `
+          <div class="p-3 flex items-center justify-between hover:bg-surface-input/50 transition">
+            <div class="flex items-center space-x-2.5 overflow-hidden">
+              <span class="px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase rounded border ${badgeClass}">
+                ${item.classification}
+              </span>
+              <span class="text-xs font-mono text-slate-200 truncate">${item.route}</span>
+            </div>
+            <div class="text-[11px] font-mono text-slate-400 shrink-0 ml-2">
+              ${item.call_count ? item.call_count.toLocaleString() + ' hits' : '0 hits (Zombie)'}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAuditLogs(logs) {
+      const container = document.getElementById('auditLogStream');
+      if (!logs || logs.length === 0) {
+        container.innerHTML = '<div class="text-slate-500">No gateway logs recorded.</div>';
+        return;
+      }
+
+      container.innerHTML = logs.slice(-10).reverse().map(l => `
+        <div class="flex items-center justify-between border-b border-surface-border/40 pb-1">
+          <div class="flex items-center space-x-2 truncate">
+            <span class="text-indigo-400">[${l.verdict}]</span>
+            <span class="text-slate-400">${l.method || 'REQ'}</span>
+            <span class="text-slate-200 truncate">${l.url || l.reason || ''}</span>
+          </div>
+          <span class="text-[10px] text-slate-500 shrink-0 ml-2">${l.latency_ms ? l.latency_ms + 'ms' : '0ms'}</span>
+        </div>
+      `).join('');
+    }
+
+    async function triggerDeployWebhook() {
+      const btn = document.getElementById('btnDeploy');
+      btn.disabled = true;
+      btn.innerText = 'Scanning Fast Lane...';
+      try {
+        const res = await fetch('/api/dashboard/trigger-deploy', { method: 'POST' });
+        const data = await res.json();
+        alert(`Fast Lane Completed in ${data.fast_lane_elapsed_sec}s! (${data.confirmed_count} vulnerabilities confirmed zero FP)`);
+        await loadDashboard();
+      } catch (err) {
+        alert('Error triggering deploy: ' + err);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><span>Simulate CI/CD Deploy</span>`;
+      }
+    }
+
+    async function triggerRetestLoop() {
+      const btn = document.getElementById('btnRetest');
+      btn.disabled = true;
+      btn.innerText = 'Retesting...';
+      try {
+        const res = await fetch('/api/dashboard/trigger-retest', { method: 'POST' });
+        const data = await res.json();
+        alert(`Retest Auto-Close Loop completed! ${data.retest_results ? data.retest_results.length : 0} items verified.`);
+        await loadDashboard();
+      } catch (err) {
+        alert('Error triggering retest: ' + err);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>Auto-Retest Patch</span>`;
+      }
+    }
+
+    // Auto-refresh every 8 seconds
+    loadDashboard();
+    setInterval(loadDashboard, 8000);
+  </script>
+</body>
+</html>
