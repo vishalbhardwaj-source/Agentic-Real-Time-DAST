@@ -50,3 +50,4 @@ Thumbs.db
 
 # Large raw PDFs if user wants, but keep existing tracked or ignored
 # (keep repository clean)
+*.jsonl
