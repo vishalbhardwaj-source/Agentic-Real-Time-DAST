@@ -8,6 +8,7 @@ from typing import List, Dict, Any, Optional
 import httpx
 from recon.trie_collapser import PathTrieCollapser
 from recon.knowledge_graph import AppKnowledgeGraph
+from recon.playwright_crawler import PlaywrightReconCrawler
 
 KNOWN_PROBE_PATHS = [
     "/health",
@@ -29,6 +30,17 @@ class ReconEngine:
         self.base_url = base_url
         self.trie = PathTrieCollapser()
         self.knowledge_graph = AppKnowledgeGraph()
+        self.playwright_crawler = PlaywrightReconCrawler(base_url=base_url)
+
+    async def run_active_browser_crawl(
+        self,
+        role_tokens: Optional[Dict[str, str]] = None,
+        paths: Optional[List[str]] = None
+    ) -> Dict[str, Any]:
+        """
+        Executes active multi-role headless browser crawling with Playwright.
+        """
+        return await self.playwright_crawler.crawl_all_roles(role_tokens=role_tokens, paths=paths)
 
     def discover_from_raw_paths(self, paths: List[str]) -> List[str]:
         """

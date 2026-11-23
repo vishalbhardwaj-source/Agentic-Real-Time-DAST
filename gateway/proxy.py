@@ -12,16 +12,25 @@ from typing import Dict, Any, Optional, Tuple
 import httpx
 from gateway.config import default_safety_config, SafetyConfig
 from gateway.rate_limiter import RateLimitManager
+from gateway.distributed_state import DistributedRateLimitManager
 from gateway.vault import vault
 from gateway.teardown import teardown_registry
+from storage.db import default_db
 
 class SafetyGateway:
     def __init__(self, config: Optional[SafetyConfig] = None, forward_client: Optional[httpx.AsyncClient] = None):
         self.config = config or default_safety_config
-        self.rate_limiter = RateLimitManager(
-            global_rps=self.config.global_rate_limit_rps,
-            endpoint_rps=self.config.endpoint_rate_limit_rps
-        )
+        if getattr(self.config, "use_distributed_rate_limiting", False):
+            self.rate_limiter = DistributedRateLimitManager(
+                global_rps=self.config.global_rate_limit_rps,
+                endpoint_rps=self.config.endpoint_rate_limit_rps,
+                redis_url=getattr(self.config, "redis_url", None)
+            )
+        else:
+            self.rate_limiter = RateLimitManager(
+                global_rps=self.config.global_rate_limit_rps,
+                endpoint_rps=self.config.endpoint_rate_limit_rps
+            )
         self.client = forward_client
         self.audit_log: list[Dict[str, Any]] = []
 
@@ -29,6 +38,10 @@ class SafetyGateway:
         event["timestamp"] = time.time()
         event["event_id"] = f"audit-{uuid.uuid4().hex[:8]}"
         self.audit_log.append(event)
+        try:
+            default_db.record_audit_event(event)
+        except Exception:
+            pass
         try:
             with open(self.config.audit_log_path, "a", encoding="utf-8") as f:
                 f.write(json.dumps(event) + "\n")

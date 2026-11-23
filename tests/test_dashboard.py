@@ -35,3 +35,16 @@ def test_dashboard_openapi_export():
     assert res.status_code == 200
     oas = res.json()
     assert oas["openapi"] == "3.1.0"
+
+def test_dashboard_historical_metrics():
+    res = client.get("/api/dashboard/metrics/historical")
+    assert res.status_code == 200
+    data = res.json()
+    assert "total_execution_runs" in data
+    assert "findings_by_severity" in data
+
+def test_dashboard_runs():
+    res = client.get("/api/dashboard/runs")
+    assert res.status_code == 200
+    data = res.json()
+    assert isinstance(data, list)

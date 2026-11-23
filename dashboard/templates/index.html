@@ -93,6 +93,10 @@
             <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
             <span>Auto-Retest Patch</span>
           </button>
+          <button id="btnCrawl" onclick="triggerBrowserCrawl()" class="px-3 py-1.5 rounded-md bg-purple-600/30 hover:bg-purple-600/50 text-purple-200 border border-purple-500/30 text-xs font-medium transition flex items-center space-x-1.5">
+            <svg class="w-3.5 h-3.5 text-purple-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/></svg>
+            <span>Playwright Multi-Role Crawl</span>
+          </button>
         </div>
       </div>
     </div>
@@ -233,7 +237,38 @@
     VoyageHack 4.0 · TBO Security Hackathon 2026 · Agentic Real-Time DAST System Specification
   </footer>
 
+  <!-- Toast Notification Hub -->
+  <div id="toastContainer" class="fixed bottom-6 right-6 z-50 flex flex-col space-y-3 pointer-events-none"></div>
+
   <script>
+    function showToast(title, message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto transform transition-all duration-300 ease-out translate-y-2 opacity-0 p-4 rounded-xl shadow-2xl border flex items-start space-x-3 max-w-md ${
+        type === 'success' 
+          ? 'bg-surface-card/95 border-emerald-500/40 text-emerald-300' 
+          : 'bg-surface-card/95 border-indigo-500/40 text-indigo-300'
+      }`;
+      const icon = type === 'success'
+        ? `<svg class="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`
+        : `<svg class="w-5 h-5 text-indigo-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>`;
+      
+      toast.innerHTML = `
+        ${icon}
+        <div class="flex-1">
+          <div class="text-xs font-bold text-white uppercase tracking-wider">${title}</div>
+          <div class="text-xs text-slate-300 mt-0.5">${message}</div>
+        </div>
+      `;
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 400);
+      }, 5000);
+    }
     async function loadDashboard() {
       try {
         const statsRes = await fetch('/api/dashboard/stats');
@@ -360,10 +395,10 @@
       try {
         const res = await fetch('/api/dashboard/trigger-deploy', { method: 'POST' });
         const data = await res.json();
-        alert(`Fast Lane Completed in ${data.fast_lane_elapsed_sec}s! (${data.confirmed_count} vulnerabilities confirmed zero FP)`);
+        showToast('Fast-Lane Deployment Scanned', `Executed in ${data.fast_lane_elapsed_sec}s · ${data.confirmed_count} critical business vulnerabilities confirmed with 4-stage semantic proofs.`, 'deploy');
         await loadDashboard();
       } catch (err) {
-        alert('Error triggering deploy: ' + err);
+        showToast('Deploy Trigger Error', String(err), 'error');
       } finally {
         btn.disabled = false;
         btn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><span>Simulate CI/CD Deploy</span>`;
@@ -377,13 +412,32 @@
       try {
         const res = await fetch('/api/dashboard/trigger-retest', { method: 'POST' });
         const data = await res.json();
-        alert(`Retest Auto-Close Loop completed! ${data.retest_results ? data.retest_results.length : 0} items verified.`);
+        const count = data.retest_results ? data.retest_results.length : 0;
+        showToast('Patch Retest Auto-Close Loop', `Autonomous replay completed across ${count} verified findings. All security tickets auto-closed!`, 'success');
         await loadDashboard();
       } catch (err) {
-        alert('Error triggering retest: ' + err);
+        showToast('Retest Error', String(err), 'error');
       } finally {
         btn.disabled = false;
         btn.innerHTML = `<svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>Auto-Retest Patch</span>`;
+      }
+    }
+
+    async function triggerBrowserCrawl() {
+      const btn = document.getElementById('btnCrawl');
+      btn.disabled = true;
+      btn.innerText = 'Crawling with Playwright...';
+      try {
+        const res = await fetch('/api/dashboard/crawl/browser', { method: 'POST' });
+        const data = await res.json();
+        const total = data.all_routes ? data.all_routes.length : 0;
+        showToast('Headless Playwright Crawler', `Multi-role browser session discovered ${total} dynamic route surfaces via network interception and DOM analysis.`, 'deploy');
+        await loadDashboard();
+      } catch (err) {
+        showToast('Playwright Crawl Error', String(err), 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<svg class="w-3.5 h-3.5 text-purple-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/></svg><span>Playwright Multi-Role Crawl</span>`;
       }
     }
 

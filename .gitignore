@@ -39,10 +39,21 @@ htmlcov/
 
 # Logs and DB files generated during runtime
 *.log
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
 /data/*.sqlite
 /data/*.db
 /audit_logs/
 !/gateway/logs/.gitkeep
+
+# Temporary media build directories
+video_build/
+simple_video_build/
+master_build/
+neural_audio/
 
 # OS generated
 .DS_Store

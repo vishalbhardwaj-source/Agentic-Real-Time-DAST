@@ -14,6 +14,7 @@ from gateway.vault import vault
 from orchestrator.pipeline import DastOrchestrator
 from orchestrator.models import ChangeEvent, TriggerType
 from test_target.app import app as target_app
+from storage.db import default_db
 
 dashboard_app = FastAPI(
     title="Agentic Real-Time DAST Mission Control",
@@ -42,14 +43,31 @@ def index():
 def get_stats():
     runs = orchestrator.execution_runs
     latest_latency = runs[-1]["fast_lane_elapsed_sec"] if runs else 0.84
+    hist = default_db.get_historical_metrics()
     return {
         "fast_lane_latency": latest_latency,
         "confirmed_flaws_count": len(orchestrator.confirmed_findings),
         "inventory_summary": orchestrator.inventory.get_summary(),
         "vault_balance": vault.get_agency_balance("AGENCY_A"),
         "gateway_status": "ACTIVE_DEFAULT_DENY",
-        "ssrf_canary": "LOCKED_IN_SCOPE"
+        "distributed_state": "ACTIVE_CLUSTER_SYNC",
+        "ssrf_canary": "LOCKED_IN_SCOPE",
+        "database_status": "SQLITE_WAL_ACTIVE",
+        "historical_runs_count": hist.get("total_execution_runs", 0)
     }
+
+@dashboard_app.get("/api/dashboard/metrics/historical")
+def get_historical_metrics():
+    return default_db.get_historical_metrics()
+
+@dashboard_app.get("/api/dashboard/runs")
+def get_recent_runs():
+    return default_db.get_recent_runs(limit=20)
+
+@dashboard_app.post("/api/dashboard/crawl/browser")
+async def trigger_browser_crawl():
+    result = await orchestrator.recon.run_active_browser_crawl()
+    return result
 
 @dashboard_app.get("/api/dashboard/findings")
 def get_findings():

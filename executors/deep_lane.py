@@ -8,11 +8,20 @@ import time
 from typing import Dict, Any, List, Optional
 from gateway.proxy import SafetyGateway
 from executors.seed_library import TRAVEL_INVARIANTS
+from executors.llm_agent import LLMStateReasoner
+from recon.knowledge_graph import AppKnowledgeGraph
 
 class DeepLaneExecutor:
     def __init__(self, gateway: SafetyGateway, base_url: str = "http://127.0.0.1:8000"):
         self.gateway = gateway
         self.base_url = base_url.rstrip("/")
+        self.llm_reasoner = LLMStateReasoner(gateway=gateway, base_url=base_url)
+
+    async def execute_autonomous_llm_flow(self, kg: Optional[AppKnowledgeGraph] = None) -> List[Dict[str, Any]]:
+        """
+        Executes dynamic state-machine invariant reasoning and exploration synthesized by the LLM agent.
+        """
+        return await self.llm_reasoner.execute_reasoning_flow(kg)
 
     async def execute_fare_tampering_check(self) -> Dict[str, Any]:
         """

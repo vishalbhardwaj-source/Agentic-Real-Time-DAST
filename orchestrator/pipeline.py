@@ -19,6 +19,7 @@ from verifier.severity_engine import SeverityEngine
 from verifier.sarif_exporter import SarifExporter
 from verifier.retest_agent import RetestAgent
 from orchestrator.models import ChangeEvent, TriggerType
+from storage.db import default_db
 
 class DastOrchestrator:
     def __init__(self, gateway: SafetyGateway, base_url: str = "http://127.0.0.1:8000"):
@@ -76,6 +77,10 @@ class DastOrchestrator:
         }
 
         self.latest_inventory = self.inventory.classify_endpoints(crawl_routes, gateway_logs)
+        try:
+            default_db.record_inventory_snapshot(self.latest_inventory)
+        except Exception:
+            pass
         return self.inventory.get_summary()
 
     async def handle_change_event(self, event: ChangeEvent) -> Dict[str, Any]:
@@ -91,6 +96,12 @@ class DastOrchestrator:
             for f in self.confirmed_findings:
                 res = await self.retest_agent.retest_finding(f)
                 retest_results.append(res)
+                if res.get("retest_verdict") in ["RESOLVED", "AUTO_CLOSED", "PASS"]:
+                    f["status"] = "RESOLVED"
+                    try:
+                        default_db.update_finding_status(f["id"], "RESOLVED")
+                    except Exception:
+                        pass
             return {
                 "event_id": event.event_id,
                 "type": "RETEST_RUN",
@@ -127,6 +138,10 @@ class DastOrchestrator:
 
         step_res = await self.deep_lane.execute_step_skipping_check("BK-101")
         deep_results.append(step_res)
+
+        # Autonomous LLM State Reasoning
+        llm_hyp_results = await self.deep_lane.execute_autonomous_llm_flow(self.recon.knowledge_graph)
+        deep_results.extend(llm_hyp_results)
 
         deep_elapsed = time.time() - deep_start
 
@@ -192,6 +207,10 @@ class DastOrchestrator:
             "confirmed_findings": deduped
         }
         self.execution_runs.append(summary)
+        try:
+            default_db.record_execution_run(summary)
+        except Exception:
+            pass
         return summary
 
     def export_sarif(self) -> Dict[str, Any]:

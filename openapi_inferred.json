@@ -3,15 +3,35 @@
   "info": {
     "title": "Voyage Inferred Application Surface",
     "version": "2.4.0",
-    "x-dast-generated-at": "2026-11-20T05:39:53.520651+00:00",
+    "x-dast-generated-at": "2026-11-23T16:23:24.883833+00:00",
     "description": "Dynamically inferred API surface with real-time DAST security posture."
   },
   "paths": {
-    "/api/v1/supplier/callback/confirm": {
+    "/api/v1/bookings/confirm": {
       "post": {
-        "summary": "Inferred endpoint: /api/v1/supplier/callback/confirm",
+        "summary": "Inferred endpoint: /api/v1/bookings/confirm",
         "x-dast-inventory-classification": "active",
-        "x-dast-last-seen-traffic": "2026-11-20T10:05:00Z",
+        "x-dast-last-seen-traffic": "2026-11-20T10:27:00Z",
+        "x-dast-tested-roles": [
+          "agency_admin",
+          "agency_agent",
+          "sub_agent",
+          "unauthenticated"
+        ],
+        "x-dast-security-posture": "UNTESTED",
+        "x-dast-findings-summary": [],
+        "responses": {
+          "200": {
+            "description": "Successful inferred response"
+          }
+        }
+      }
+    },
+    "/api/v1/agency/wallet/topup": {
+      "post": {
+        "summary": "Inferred endpoint: /api/v1/agency/wallet/topup",
+        "x-dast-inventory-classification": "active",
+        "x-dast-last-seen-traffic": "2026-11-20T10:15:00Z",
         "x-dast-tested-roles": [
           "agency_admin",
           "agency_agent",
@@ -32,6 +52,26 @@
         "summary": "Inferred endpoint: /api/v1/bookings/{bookingId}/refund",
         "x-dast-inventory-classification": "active",
         "x-dast-last-seen-traffic": "2026-11-20T10:20:00Z",
+        "x-dast-tested-roles": [
+          "agency_admin",
+          "agency_agent",
+          "sub_agent",
+          "unauthenticated"
+        ],
+        "x-dast-security-posture": "UNTESTED",
+        "x-dast-findings-summary": [],
+        "responses": {
+          "200": {
+            "description": "Successful inferred response"
+          }
+        }
+      }
+    },
+    "/api/v1/bookings/cart": {
+      "post": {
+        "summary": "Inferred endpoint: /api/v1/bookings/cart",
+        "x-dast-inventory-classification": "active",
+        "x-dast-last-seen-traffic": "2026-11-20T10:25:30Z",
         "x-dast-tested-roles": [
           "agency_admin",
           "agency_agent",
@@ -74,11 +114,11 @@
         }
       }
     },
-    "/api/v1/bookings/cart": {
+    "/api/v1/supplier/callback/confirm": {
       "post": {
-        "summary": "Inferred endpoint: /api/v1/bookings/cart",
+        "summary": "Inferred endpoint: /api/v1/supplier/callback/confirm",
         "x-dast-inventory-classification": "active",
-        "x-dast-last-seen-traffic": "2026-11-20T10:25:30Z",
+        "x-dast-last-seen-traffic": "2026-11-20T10:05:00Z",
         "x-dast-tested-roles": [
           "agency_admin",
           "agency_agent",
@@ -87,53 +127,6 @@
         ],
         "x-dast-security-posture": "UNTESTED",
         "x-dast-findings-summary": [],
-        "responses": {
-          "200": {
-            "description": "Successful inferred response"
-          }
-        }
-      }
-    },
-    "/api/v1/agency/markup/override": {
-      "put": {
-        "summary": "Inferred endpoint: /api/v1/agency/markup/override",
-        "x-dast-inventory-classification": "active",
-        "x-dast-last-seen-traffic": "2026-11-20T10:10:00Z",
-        "x-dast-tested-roles": [
-          "agency_admin",
-          "agency_agent",
-          "sub_agent",
-          "unauthenticated"
-        ],
-        "x-dast-security-posture": "UNTESTED",
-        "x-dast-findings-summary": [],
-        "responses": {
-          "200": {
-            "description": "Successful inferred response"
-          }
-        }
-      }
-    },
-    "/api/v1/bookings/{bookingId}/ticket-issue": {
-      "post": {
-        "summary": "Inferred endpoint: /api/v1/bookings/{bookingId}/ticket-issue",
-        "x-dast-inventory-classification": "active",
-        "x-dast-last-seen-traffic": "2026-11-20T10:19:00Z",
-        "x-dast-tested-roles": [
-          "agency_admin",
-          "agency_agent",
-          "sub_agent",
-          "unauthenticated"
-        ],
-        "x-dast-security-posture": "VULNERABLE",
-        "x-dast-findings-summary": [
-          {
-            "id": "FINDING-STEP-003",
-            "type": "Step-Skipping Payment Bypass",
-            "severity": "CRITICAL",
-            "audit_ref": null
-          }
-        ],
         "responses": {
           "200": {
             "description": "Successful inferred response"
@@ -146,26 +139,6 @@
         "summary": "Inferred endpoint: /health",
         "x-dast-inventory-classification": "active",
         "x-dast-last-seen-traffic": "2026-11-20T10:30:00Z",
-        "x-dast-tested-roles": [
-          "agency_admin",
-          "agency_agent",
-          "sub_agent",
-          "unauthenticated"
-        ],
-        "x-dast-security-posture": "UNTESTED",
-        "x-dast-findings-summary": [],
-        "responses": {
-          "200": {
-            "description": "Successful inferred response"
-          }
-        }
-      }
-    },
-    "/api/v1/agency/wallet/topup": {
-      "post": {
-        "summary": "Inferred endpoint: /api/v1/agency/wallet/topup",
-        "x-dast-inventory-classification": "active",
-        "x-dast-last-seen-traffic": "2026-11-20T10:15:00Z",
         "x-dast-tested-roles": [
           "agency_admin",
           "agency_agent",
@@ -225,11 +198,38 @@
         }
       }
     },
-    "/api/v1/bookings/confirm": {
+    "/api/v1/bookings/{bookingId}/ticket-issue": {
       "post": {
-        "summary": "Inferred endpoint: /api/v1/bookings/confirm",
+        "summary": "Inferred endpoint: /api/v1/bookings/{bookingId}/ticket-issue",
         "x-dast-inventory-classification": "active",
-        "x-dast-last-seen-traffic": "2026-11-20T10:27:00Z",
+        "x-dast-last-seen-traffic": "2026-11-20T10:19:00Z",
+        "x-dast-tested-roles": [
+          "agency_admin",
+          "agency_agent",
+          "sub_agent",
+          "unauthenticated"
+        ],
+        "x-dast-security-posture": "VULNERABLE",
+        "x-dast-findings-summary": [
+          {
+            "id": "FINDING-STEP-003",
+            "type": "Step-Skipping Payment Bypass",
+            "severity": "CRITICAL",
+            "audit_ref": null
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful inferred response"
+          }
+        }
+      }
+    },
+    "/api/v1/agency/markup/override": {
+      "put": {
+        "summary": "Inferred endpoint: /api/v1/agency/markup/override",
+        "x-dast-inventory-classification": "active",
+        "x-dast-last-seen-traffic": "2026-11-20T10:10:00Z",
         "x-dast-tested-roles": [
           "agency_admin",
           "agency_agent",

@@ -4,7 +4,7 @@ Enforces default-deny scope allowlists, internal canary hosts, and rate limits.
 """
 
 from pydantic import BaseModel, Field
-from typing import List, Set
+from typing import List, Set, Optional
 
 class SafetyConfig(BaseModel):
     # Hostnames permitted for testing (Default Deny)
@@ -35,6 +35,10 @@ class SafetyConfig(BaseModel):
     
     # In-scope internal callback canary host
     internal_canary_host: str = "canary.staging-internal.tbo-security.internal"
+    
+    # Distributed Rate Limiting & Redis Configuration
+    use_distributed_rate_limiting: bool = True
+    redis_url: Optional[str] = None # e.g. "redis://127.0.0.1:6379/0"
     
     # Rate limiting thresholds
     global_rate_limit_rps: float = 25.0
