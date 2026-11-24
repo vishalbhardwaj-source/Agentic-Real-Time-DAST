@@ -30,3 +30,11 @@ def test_fare_tampering():
     }, headers={"Authorization": "Bearer token_agency_a_agent"})
     assert res.status_code == 200
     assert res.json()["hold_fare"] == 12.00
+
+def test_inverted_200_error_endpoint_live():
+    # Calling invoice endpoint returns HTTP 200 but masked error body
+    res = client.get("/api/v1/invoices/INV-999", headers={"Authorization": "Bearer token_agency_b_admin"})
+    assert res.status_code == 200
+    data = res.json()
+    assert data["status"] == "FAIL"
+    assert data["error"] == "UNAUTHORIZED_TENANT_ACCESS"

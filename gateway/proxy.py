@@ -53,8 +53,8 @@ class SafetyGateway:
         hostname = parsed.hostname or ""
         port = parsed.port or (443 if parsed.scheme == "https" else 80)
         
-        # 1. Allowlist Host check (Default Deny)
-        if hostname not in self.config.allowed_hosts and not hostname.endswith(".internal"):
+        # 1. Allowlist Host check (Strict Default Deny - no wildcard bypass)
+        if hostname not in self.config.allowed_hosts:
             return False, f"SCOPE_VIOLATION: Destination host '{hostname}' is not in allowed hosts."
             
         # 2. Port check

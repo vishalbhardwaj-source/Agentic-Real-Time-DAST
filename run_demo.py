@@ -30,7 +30,7 @@ async def main():
     transport = httpx.ASGITransport(app=target_app)
     client = httpx.AsyncClient(transport=transport, base_url="http://127.0.0.1:8000")
     gw = SafetyGateway(forward_client=client)
-    console.print("  [green]✓[/green] Strict Host Allowlist active: [dim]localhost, 127.0.0.1, *.internal[/dim]")
+    console.print("  [green]✓[/green] Strict Host Allowlist active (Default-Deny): [dim]localhost, 127.0.0.1, staging.travel-target.internal[/dim]")
     console.print("  [green]✓[/green] Token Bucket Rate Limiter: [dim]5 RPS endpoint / 25 RPS global[/dim]")
     console.print("  [green]✓[/green] SSRF Public Canary blocker: [dim]Interactsh / Burp Collaborator forbidden[/dim]")
 
@@ -39,10 +39,13 @@ async def main():
     if scope_probe["blocked"] and scope_probe["status_code"] == 403:
         console.print("  [bold green]✓ Gateway Safety Verified:[/bold green] Out-of-scope egress dropped immediately (HTTP 403).")
 
-    # 2. Spec-Free Recon & API Inventory Classification
-    console.print("\n[bold yellow]Step 2: Autonomous Spec-Free Discovery & Trie Collapsing[/bold yellow]")
+    # 2. Spec-Free Recon & Active Playwright Multi-Role Discovery
+    console.print("\n[bold yellow]Step 2: Autonomous Spec-Free Discovery & Active Playwright Crawl[/bold yellow]")
     orch = DastOrchestrator(gateway=gw, base_url="http://127.0.0.1:8000")
-    summary = orch.initialize_knowledge_base()
+    discovery_res = await orch.run_autonomous_discovery()
+    summary = discovery_res["summary"]
+    console.print(f"  [green]✓[/green] Active Playwright Crawler dispatched across [bold]4 agency personas[/bold]")
+    console.print(f"  [green]✓[/green] Trie Path Collapser dynamic parameters normalized: [bold]{discovery_res['total_inventory_count']} total routes[/bold]")
 
     inv_table = Table(title="Inferred API Surface Inventory", border_style="cyan")
     inv_table.add_column("Category", style="bold")

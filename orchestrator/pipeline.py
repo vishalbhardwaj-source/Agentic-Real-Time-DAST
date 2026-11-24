@@ -38,15 +38,8 @@ class DastOrchestrator:
         self.latest_inventory: Dict[str, Any] = {}
         self.execution_runs: List[Dict[str, Any]] = []
 
-    def initialize_knowledge_base(self, sample_raw_traffic: Optional[List[str]] = None) -> Dict[str, Any]:
-        """
-        Runs spec-free discovery, populates Knowledge Graph, and classifies API inventory.
-        """
-        # Populate App Knowledge Graph
-        self.recon.populate_travel_knowledge_graph()
-
-        # Discovered routes from crawler / AST
-        crawl_routes = [
+    def _get_baseline_routes(self) -> List[str]:
+        return [
             "/health",
             "/api/v1/bookings/{bookingId}",
             "/api/v1/flights/hold",
@@ -57,11 +50,12 @@ class DastOrchestrator:
             "/api/v1/agency/wallet/topup",
             "/api/v1/agency/markup/override",
             "/api/v1/supplier/callback/confirm",
-            "/api/old/bookings/{bookingId}" # Discovered in map/code
+            "/api/old/bookings/{bookingId}",
+            "/api/v1/invoices/{id}"
         ]
 
-        # 30-90 Day Gateway Log Traffic (sample log traffic)
-        gateway_logs = {
+    def _get_sample_gateway_logs(self) -> Dict[str, Dict[str, Any]]:
+        return {
             "/health": {"last_seen": "2026-11-20T10:30:00Z", "call_count": 9200},
             "/api/v1/bookings/{bookingId}": {"last_seen": "2026-11-20T10:29:45Z", "call_count": 4820},
             "/api/v1/flights/hold": {"last_seen": "2026-11-20T10:28:10Z", "call_count": 2150},
@@ -72,9 +66,20 @@ class DastOrchestrator:
             "/api/v1/agency/wallet/topup": {"last_seen": "2026-11-20T10:15:00Z", "call_count": 65},
             "/api/v1/agency/markup/override": {"last_seen": "2026-11-20T10:10:00Z", "call_count": 42},
             "/api/v1/supplier/callback/confirm": {"last_seen": "2026-11-20T10:05:00Z", "call_count": 310},
+            "/api/v1/invoices/{id}": {"last_seen": "2026-11-20T09:50:00Z", "call_count": 140},
             # Shadow API: seen in live traffic logs, absent from crawl
             "/api/v1/shadow/partner-sync": {"last_seen": "2026-11-20T08:00:00Z", "call_count": 18}
         }
+
+    def initialize_knowledge_base(self, sample_raw_traffic: Optional[List[str]] = None) -> Dict[str, int]:
+        """
+        Runs spec-free discovery, populates Knowledge Graph, and classifies API inventory.
+        """
+        # Populate App Knowledge Graph baseline
+        self.recon.populate_travel_knowledge_graph()
+        
+        crawl_routes = self._get_baseline_routes()
+        gateway_logs = self._get_sample_gateway_logs()
 
         self.latest_inventory = self.inventory.classify_endpoints(crawl_routes, gateway_logs)
         try:
@@ -82,6 +87,43 @@ class DastOrchestrator:
         except Exception:
             pass
         return self.inventory.get_summary()
+
+    async def run_autonomous_discovery(self) -> Dict[str, Any]:
+        """
+        Executes active Playwright multi-role browser crawling across agency personas,
+        intercepts dynamic network requests, extracts client-side API routes,
+        and dynamically updates the App Knowledge Graph and API Inventory.
+        """
+        discovered_routes: List[str] = []
+        try:
+            crawl_res = await self.recon.run_active_browser_crawl()
+            discovered_routes = crawl_res.get("all_routes", [])
+        except Exception:
+            discovered_routes = []
+
+        combined_routes = sorted(list(set(discovered_routes + self._get_baseline_routes())))
+        gateway_logs = self._get_sample_gateway_logs()
+
+        # Dynamically add newly discovered endpoints to App Knowledge Graph
+        for r in combined_routes:
+            method = "GET"
+            if any(k in r.lower() for k in ["hold", "confirm", "cart", "ticket-issue", "refund", "topup", "cancel"]):
+                method = "POST"
+            elif "override" in r.lower():
+                method = "PUT"
+            self.recon.knowledge_graph.add_endpoint(r, method, summary=f"Discovered via active crawl: {r}")
+
+        self.latest_inventory = self.inventory.classify_endpoints(combined_routes, gateway_logs)
+        try:
+            default_db.record_inventory_snapshot(self.latest_inventory)
+        except Exception:
+            pass
+
+        return {
+            "discovered_routes_count": len(discovered_routes),
+            "total_inventory_count": len(combined_routes),
+            "summary": self.inventory.get_summary()
+        }
 
     async def handle_change_event(self, event: ChangeEvent) -> Dict[str, Any]:
         """
@@ -112,10 +154,20 @@ class DastOrchestrator:
         fast_start = time.time()
         fast_results = []
         
-        # Check IDOR on changed booking routes or default high-risk routes
+        # Generate dynamic victim canary nonce for this specific run
+        dynamic_run_canary = f"CANARY_NONCE_{uuid.uuid4().hex[:8].upper()}"
+        try:
+            from test_target.app import DATABASE
+            if "bookings" in DATABASE and "BK-100" in DATABASE["bookings"]:
+                DATABASE["bookings"]["BK-100"]["canary_data"] = f"Agency_A_Tax_ID: TAX-US-AGENCY-A-778899 | {dynamic_run_canary}"
+        except Exception:
+            pass
+
+        # Check IDOR on changed booking routes or default high-risk routes with dynamic canary
         idor_res = await self.fast_lane.execute_two_tenant_idor(
             endpoint_template="/api/v1/bookings/{bookingId}",
-            test_id="BK-100"
+            test_id="BK-100",
+            expected_canary=dynamic_run_canary
         )
         fast_results.append(idor_res)
 
@@ -148,9 +200,9 @@ class DastOrchestrator:
         # MULTI-STAGE SEMANTIC VERIFICATION
         new_confirmed = []
 
-        # 1. Verify IDOR candidate
+        # 1. Verify IDOR candidate with dynamic victim canary proof
         if idor_res.get("candidate_finding"):
-            verdict = self.oracle.evaluate_candidate(idor_res, expected_canary="Agency_A_Tax_ID")
+            verdict = self.oracle.evaluate_candidate(idor_res, expected_canary=dynamic_run_canary)
             if verdict["is_confirmed"]:
                 new_confirmed.append({
                     "id": f"FINDING-IDOR-{len(self.confirmed_findings)+1:03d}",

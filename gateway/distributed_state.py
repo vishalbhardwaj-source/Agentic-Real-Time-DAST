@@ -98,37 +98,63 @@ class LocalAtomicBackend(DistributedStateBackend):
             self._shared_kv[key] = value
 
 
+TOKEN_BUCKET_LUA = """
+local key = KEYS[1]
+local rate = tonumber(ARGV[1])
+local capacity = tonumber(ARGV[2])
+local now = tonumber(ARGV[3])
+local requested = tonumber(ARGV[4])
+
+local data = redis.call('HMGET', key, 'tokens', 'ts')
+local current_tokens = tonumber(data[1])
+local last_ts = tonumber(data[2])
+
+if not current_tokens then
+    current_tokens = capacity
+    last_ts = now
+end
+
+local elapsed = math.max(0, now - last_ts)
+current_tokens = math.min(capacity, current_tokens + elapsed * rate)
+
+if current_tokens >= requested then
+    current_tokens = current_tokens - requested
+    redis.call('HMSET', key, 'tokens', current_tokens, 'ts', now)
+    redis.call('EXPIRE', key, 60)
+    return 1
+else
+    redis.call('HMSET', key, 'tokens', current_tokens, 'ts', now)
+    redis.call('EXPIRE', key, 60)
+    return 0
+end
+"""
+
 class RedisDistributedBackend(DistributedStateBackend):
     """
-    Production Redis Backend: Uses atomic Redis commands for multi-gateway cluster synchronization.
+    Production Redis Backend: Uses atomic Lua script for multi-gateway cluster synchronization
+    with zero check-then-act race conditions.
     """
     def __init__(self, redis_url: str = "redis://127.0.0.1:6379/0"):
         self.redis_client = redis.from_url(redis_url, decode_responses=True)
         self._local_fallback = LocalAtomicBackend()
+        self._script_sha = None
+        try:
+            self._script_sha = self.redis_client.script_load(TOKEN_BUCKET_LUA)
+        except Exception:
+            pass
 
     def check_and_consume_token(self, key: str, rate: float, capacity: float, tokens: float = 1.0) -> bool:
         try:
             now = time.time()
             bucket_key = f"voyage:ratelimit:{key}"
-            pipe = self.redis_client.pipeline()
-            pipe.get(f"{bucket_key}:tokens")
-            pipe.get(f"{bucket_key}:ts")
-            current_tokens_str, last_ts_str = pipe.execute()
-
-            last_ts = float(last_ts_str) if last_ts_str else now
-            current_tokens = float(current_tokens_str) if current_tokens_str is not None else capacity
-
-            elapsed = max(0.0, now - last_ts)
-            current_tokens = min(capacity, current_tokens + elapsed * rate)
-
-            if current_tokens >= tokens:
-                current_tokens -= tokens
-                pipe = self.redis_client.pipeline()
-                pipe.set(f"{bucket_key}:tokens", current_tokens, ex=60)
-                pipe.set(f"{bucket_key}:ts", now, ex=60)
-                pipe.execute()
-                return True
-            return False
+            
+            # Execute atomic token-bucket Lua script
+            if self._script_sha:
+                res = self.redis_client.evalsha(self._script_sha, 1, bucket_key, rate, capacity, now, tokens)
+            else:
+                res = self.redis_client.eval(TOKEN_BUCKET_LUA, 1, bucket_key, rate, capacity, now, tokens)
+                
+            return bool(res == 1)
         except Exception:
             # Automatic graceful fallback to local backend on Redis connection issue
             return self._local_fallback.check_and_consume_token(key, rate, capacity, tokens)

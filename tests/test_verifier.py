@@ -40,6 +40,28 @@ def test_semantic_oracle_reject_inverted_schema():
     assert verdict["is_confirmed"] is False
     assert "INVERTED_ERROR" in verdict["summary"]
 
+def test_semantic_oracle_rejects_live_target_app_inverted_endpoint():
+    from fastapi.testclient import TestClient
+    from test_target.app import app
+    client = TestClient(app)
+    
+    # Query the live practice target app inverted endpoint
+    resp = client.get("/api/v1/invoices/INV-999", headers={"Authorization": "Bearer token_agency_b_admin"})
+    assert resp.status_code == 200 # App returned HTTP 200!
+    
+    oracle = SemanticOracle()
+    candidate = {
+        "cross_tenant_status": resp.status_code,
+        "negative_control_status": 404,
+        "raw_proof": {
+            "cross_tenant_response": resp.json()
+        }
+    }
+    verdict = oracle.evaluate_candidate(candidate)
+    assert verdict["is_confirmed"] is False
+    assert verdict["verdict"] == VerificationVerdict.REJECTED
+    assert "INVERTED_ERROR" in verdict["summary"]
+
 def test_semantic_oracle_reject_failed_negative_control():
     oracle = SemanticOracle()
     # Endpoint returns 200 for invalid ID (public unkeyed endpoint)

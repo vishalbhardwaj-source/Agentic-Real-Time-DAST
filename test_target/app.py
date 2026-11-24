@@ -332,3 +332,16 @@ def legacy_get_booking(booking_id: str):
 @app.get("/api/v1/internal/config")
 def internal_config():
     return {"environment": "staging", "cluster": "us-east-voyage", "canary_enabled": True}
+
+# 10. Inverted HTTP 200 Error Endpoint (Simulates legacy APIs returning HTTP 200 with business error payloads)
+@app.get("/api/v1/invoices/{invoice_id}")
+def get_invoice(invoice_id: str, authorization: Optional[str] = Header(None)):
+    user = get_auth_context(authorization)
+    # Even if unauthorized or cross-tenant, legacy code mistakenly returns HTTP 200 with an error body
+    return {
+        "status": "FAIL",
+        "error": "UNAUTHORIZED_TENANT_ACCESS",
+        "code": "PERMISSION_DENIED",
+        "detail": f"Access denied to invoice {invoice_id} for user",
+        "data": None
+    }

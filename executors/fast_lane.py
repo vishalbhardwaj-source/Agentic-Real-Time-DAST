@@ -13,7 +13,12 @@ class FastLaneExecutor:
         self.gateway = gateway
         self.base_url = base_url.rstrip("/")
 
-    async def execute_two_tenant_idor(self, endpoint_template: str, test_id: str = "BK-100") -> Dict[str, Any]:
+    async def execute_two_tenant_idor(
+        self,
+        endpoint_template: str,
+        test_id: str = "BK-100",
+        expected_canary: Optional[str] = None
+    ) -> Dict[str, Any]:
         """
         Fast-Lane IDOR Check:
         1. Query victim resource with legitimate owner (Agency_A_Agent)
@@ -30,6 +35,13 @@ class FastLaneExecutor:
             url=url,
             persona="Agency_A_Agent"
         )
+
+        # Dynamically extract confidential canary from owner response if not explicitly provided
+        dynamic_canary = expected_canary
+        if not dynamic_canary and isinstance(owner_res.get("data"), dict):
+            booking_obj = owner_res["data"].get("booking", {})
+            if isinstance(booking_obj, dict):
+                dynamic_canary = booking_obj.get("canary_data")
 
         # Step 2: Unauthorized Cross-Agency Tenant Request
         cross_tenant_res = await self.gateway.forward_request(
@@ -63,6 +75,7 @@ class FastLaneExecutor:
             "cross_tenant_status": cross_tenant_res["status_code"],
             "negative_control_status": neg_res["status_code"],
             "candidate_finding": is_candidate_finding,
+            "extracted_canary": dynamic_canary,
             "raw_proof": {
                 "owner_response": owner_res.get("data"),
                 "cross_tenant_response": cross_tenant_res.get("data"),

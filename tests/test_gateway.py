@@ -15,6 +15,15 @@ async def test_scope_allowlist_drop():
     assert "SCOPE_VIOLATION" in res["detail"]
 
 @pytest.mark.anyio
+async def test_scope_allowlist_blocks_arbitrary_internal():
+    gw = SafetyGateway()
+    # Arbitrary .internal host not explicitly allowlisted must be blocked
+    res = await gw.forward_request("GET", "https://attacker.internal/exfiltrate")
+    assert res["blocked"] is True
+    assert res["status_code"] == 403
+    assert "SCOPE_VIOLATION" in res["detail"]
+
+@pytest.mark.anyio
 async def test_public_canary_webhook_blocked():
     gw = SafetyGateway()
     # SSRF test attempting to use public interactsh
