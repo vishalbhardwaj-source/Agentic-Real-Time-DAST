@@ -55,10 +55,18 @@ simple_video_build/
 master_build/
 neural_audio/
 
-# OS generated
+# OS & Editor generated
 .DS_Store
 Thumbs.db
+~$*
+*.tmp
+*.bak
 
-# Large raw PDFs if user wants, but keep existing tracked or ignored
-# (keep repository clean)
+# Raw binary PDFs & runtime logs
+*.pdf
 *.jsonl
+
+# Presentation builds / local scratch assets
+*.pptx
+generate_deck.py
+presentation.html
